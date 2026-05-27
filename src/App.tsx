@@ -11,6 +11,7 @@ import { useAutoSave } from '@/hooks/useLocalStorage'
 import { clearState, defaultContact, loadState, saveLastGenerated } from '@/lib/storage'
 import { generateVCard } from '@/lib/generateVCard'
 import { generateQRDataUrl } from '@/lib/qrcode'
+import { copyToClipboard } from '@/lib/download'
 import type { Contact, PersistedState, QRSettings } from '@/types/contact'
 
 const DEFAULT_QR_SETTINGS: QRSettings = { size: 1024, errorCorrection: 'M' }
@@ -34,6 +35,7 @@ function AppContent() {
   const hasHandledInitialQr = useRef(false)
   const hasHandledSizeChange = useRef(false)
   const qrSectionRef = useRef<HTMLDivElement>(null)
+  const [showVCard, setShowVCard] = useState(false)
 
   useAutoSave(persistedState)
 
@@ -102,7 +104,17 @@ function AppContent() {
   }, [qrSettings.size, refreshQr])
 
   const handleContactChange = useCallback((contact: Contact) => {
-    setPersistedState(previous => ({ ...previous, contact }))
+    setPersistedState(previous => {
+      try {
+        const prevJson = JSON.stringify(previous.contact || {})
+        const nextJson = JSON.stringify(contact || {})
+        if (prevJson === nextJson) return previous
+      } catch (e) {
+        // fallback to always update if serialization fails
+      }
+
+      return { ...previous, contact }
+    })
   }, [])
 
   async function handleGenerate(contact: Contact) {
@@ -237,7 +249,7 @@ function AppContent() {
                     qrDataUrl={qrDataUrl}
                   />
                 ) : null}
-
+       
                 <Button
                   type="submit"
                   form="contact-form"
@@ -249,6 +261,42 @@ function AppContent() {
                   <QrCode className="h-4 w-4" />
                   Generate QR
                 </Button>
+
+                {/* Show vCard section (separate) */}
+                <div className="mt-3">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setShowVCard(s => !s)}
+                    disabled={!hasQR}
+                  >
+                    {showVCard ? 'Hide vCard' : 'Show vCard'}
+                  </Button>
+
+                  {showVCard && generatedVCard ? (
+                    <div className="mt-2 rounded-md border border-gray-100 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900/40">
+                      <div className="mb-2 flex items-center justify-between">
+                        <div className="text-sm font-medium text-gray-800 dark:text-gray-200">vCard</div>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={async () => {
+                            try {
+                              await copyToClipboard(generatedVCard)
+                              toast('vCard copied to clipboard')
+                            } catch {
+                              toast('Copy failed', 'error')
+                            }
+                          }}
+                        >
+                          Copy
+                        </Button>
+                      </div>
+                      <pre className="whitespace-pre-wrap text-xs leading-5 text-gray-700 dark:text-gray-300">{generatedVCard}</pre>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </div>
           </div>
@@ -275,6 +323,35 @@ function AppContent() {
                   qrDataUrl={qrDataUrl}
                 />
               ) : null}
+
+              {/* Mobile vCard show/copy */}
+              <div className="mt-2">
+                <Button variant="ghost" size="sm" className="w-full" onClick={() => setShowVCard(s => !s)} disabled={!hasQR}>
+                  {showVCard ? 'Hide vCard' : 'Show vCard'}
+                </Button>
+                {showVCard && generatedVCard ? (
+                  <div className="mt-2 rounded-md border border-gray-100 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900/40">
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="text-sm font-medium text-gray-800 dark:text-gray-200">vCard</div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          try {
+                            await copyToClipboard(generatedVCard)
+                            toast('vCard copied to clipboard')
+                          } catch {
+                            toast('Copy failed', 'error')
+                          }
+                        }}
+                      >
+                        Copy
+                      </Button>
+                    </div>
+                    <pre className="whitespace-pre-wrap text-xs leading-5 text-gray-700 dark:text-gray-300">{generatedVCard}</pre>
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : null}
         </div>

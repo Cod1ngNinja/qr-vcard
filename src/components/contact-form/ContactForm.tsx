@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Controller, type Control, useForm } from 'react-hook-form'
+import { useEffect, useRef } from 'react'
+import { Controller, type Control, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FileText, Globe, Mail, MapPin, Phone, Share2, Trash2, User } from 'lucide-react'
 import { z } from 'zod'
@@ -112,10 +112,32 @@ function toDefaultValues(initialValues?: Partial<Contact>): ContactFormValues {
     lastName: initialValues?.lastName ?? '',
     org: initialValues?.org ?? '',
     title: initialValues?.title ?? '',
-    phones: initialValues?.phones ?? [],
-    emails: initialValues?.emails ?? [],
-    websites: initialValues?.websites ?? [],
-    addresses: initialValues?.addresses ?? [],
+    phones:
+      initialValues?.phones && initialValues.phones.length > 0
+        ? initialValues.phones
+        : [{ id: newId(), number: '', type: 'mobile' as PhoneType }],
+    emails:
+      initialValues?.emails && initialValues.emails.length > 0
+        ? initialValues.emails
+        : [{ id: newId(), address: '', type: 'personal' as EmailType }],
+    websites:
+      initialValues?.websites && initialValues.websites.length > 0
+        ? initialValues.websites
+        : [{ id: newId(), url: '', type: 'personal' as WebsiteType }],
+    addresses:
+      initialValues?.addresses && initialValues.addresses.length > 0
+        ? initialValues.addresses
+        : [
+            {
+              id: newId(),
+              street: '',
+              city: '',
+              state: '',
+              postalCode: '',
+              country: '',
+              type: 'home' as AddressType,
+            },
+          ],
     social: {
       linkedIn: initialValues?.social?.linkedIn ?? '',
       twitter: initialValues?.social?.twitter ?? '',
@@ -133,7 +155,7 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
     handleSubmit,
     reset,
     watch,
-    getValues,
+    setValue,
     formState: { errors },
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
@@ -144,13 +166,44 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
     reset(toDefaultValues(initialValues))
   }, [initialValues, reset])
 
-  useEffect(() => {
-    const subscription = watch(() => {
-      onChange(toContact(getValues()))
-    })
+  // track last auto-filled value
+  const autoFullNameRef = useRef('')
 
-    return () => subscription.unsubscribe()
-  }, [getValues, onChange, watch])
+  // Use useWatch to reliably observe firstName, lastName and fullName
+  const [watchedFirst, watchedLast, watchedFull] = useWatch({ control, name: ['firstName', 'lastName', 'fullName'] }) as [string, string, string]
+
+  useEffect(() => {
+    const f = (watchedFirst ?? '').toString().trim()
+    const l = (watchedLast ?? '').toString().trim()
+    const derived = [f, l].filter(Boolean).join(' ').trim()
+
+    if (!derived) {
+      // clear when no names present
+      setValue('fullName', '')
+      autoFullNameRef.current = ''
+      return
+    }
+
+    const currentFull = (watchedFull ?? '').toString()
+    if (!currentFull || currentFull === autoFullNameRef.current) {
+      setValue('fullName', derived, { shouldValidate: false, shouldDirty: true, shouldTouch: false })
+      autoFullNameRef.current = derived
+    }
+  }, [watchedFirst, watchedLast, watchedFull, setValue])
+
+  // Debounced onChange for parent persistence using useWatch for the whole form
+  const allValues = useWatch({ control }) as ContactFormValues
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        onChange(toContact(allValues))
+      } catch (e) {
+        // ignore
+      }
+    }, 250)
+
+    return () => window.clearTimeout(t)
+  }, [allValues, onChange])
 
   function onSubmit(values: ContactFormValues) {
     onGenerate(toContact(values))
@@ -165,9 +218,9 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
       aria-label="Contact information form"
     >
       <SectionCard title="Identity" icon={<User className="h-4 w-4" />} defaultOpen>
-        <FieldRow label="Full Name" required error={errors.fullName?.message}>
-          <Input placeholder="Jane Smith" aria-required="true" {...register('fullName')} />
-        </FieldRow>
+        {/* fullName is derived from firstName + lastName and kept as a hidden field for validation/payload */}
+        <input aria-hidden="true" type="hidden" {...register('fullName')} />
+
         <div className="grid grid-cols-2 gap-3">
           <FieldRow label="First Name">
             <Input placeholder="Jane" {...register('firstName')} />
@@ -176,6 +229,17 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
             <Input placeholder="Smith" {...register('lastName')} />
           </FieldRow>
         </div>
+
+        <FieldRow label="Full Name" required error={errors.fullName?.message}>
+          {/* show derived full name as a non-editable display so users understand it's derived */}
+          <div
+            className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {watch('fullName') || <span className="text-gray-400">(derived from first and last name)</span>}
+          </div>
+        </FieldRow>
         <FieldRow label="Company / Organization">
           <Input placeholder="Acme Corp" {...register('org')} />
         </FieldRow>

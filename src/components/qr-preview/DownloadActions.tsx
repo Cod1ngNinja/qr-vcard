@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Copy, Download, Share2 } from 'lucide-react'
+import { Download, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
-import { copyToClipboard, downloadDataUrl, downloadSvg, shareVCard } from '@/lib/download'
+import { downloadDataUrl, downloadSvg, shareVCard } from '@/lib/download'
 import { generateQRSvgString } from '@/lib/qrcode'
 import type { QRSettings } from '@/types/contact'
 
@@ -43,14 +43,6 @@ export function DownloadActions({
     }
   }
 
-  async function handleCopy() {
-    try {
-      await copyToClipboard(vcardText)
-      toast('vCard copied to clipboard')
-    } catch {
-      toast('Copy failed', 'error')
-    }
-  }
 
   async function handleShare() {
     const success = await shareVCard(vcardText, contactName)
@@ -80,16 +72,6 @@ export function DownloadActions({
       >
         {!downloadingSvg ? <Download className="h-3.5 w-3.5" /> : null}
         SVG
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={handleCopy}
-        aria-label="Copy vCard text to clipboard"
-        className={hasShare ? '' : 'col-span-2'}
-      >
-        <Copy className="h-3.5 w-3.5" />
-        Copy vCard
       </Button>
       {hasShare ? (
         <Button variant="secondary" size="sm" onClick={handleShare} aria-label="Share contact via native share">
