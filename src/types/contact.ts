@@ -14,7 +14,7 @@ export interface Phone {
   type: PhoneType
 }
 
-export type EmailType = 'personal' | 'work' | 'other'
+export type EmailType = 'work' | 'personal' | 'other'
 
 export interface Email {
   id: string
@@ -22,7 +22,7 @@ export interface Email {
   type: EmailType
 }
 
-export type WebsiteType = 'personal' | 'company' | 'portfolio' | 'other'
+export type WebsiteType = 'company' | 'personal' | 'portfolio' | 'other'
 
 export interface Website {
   id: string
@@ -30,7 +30,7 @@ export interface Website {
   type: WebsiteType
 }
 
-export type AddressType = 'home' | 'work' | 'other'
+export type AddressType = 'work' | 'home' | 'other'
 
 export interface Address {
   id: string
