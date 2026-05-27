@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { QrCode } from 'lucide-react'
+import { AlertCircle, QrCode } from 'lucide-react'
 import { ClearButton } from '@/components/ClearButton'
 import { ContactForm } from '@/components/contact-form/ContactForm'
 import { DownloadActions } from '@/components/qr-preview/DownloadActions'
@@ -36,6 +36,7 @@ function AppContent() {
   const hasHandledSizeChange = useRef(false)
   const qrSectionRef = useRef<HTMLDivElement>(null)
   const [showVCard, setShowVCard] = useState(false)
+  const [formResetKey, setFormResetKey] = useState(0)
 
   useAutoSave(persistedState)
 
@@ -113,7 +114,13 @@ function AppContent() {
         // fallback to always update if serialization fails
       }
 
-      return { ...previous, contact }
+      const lastGenerated = previous.lastGenerated
+      const nextGenerated =
+        lastGenerated && lastGenerated.vcard === generateVCard(contact, lastGenerated.settings)
+          ? lastGenerated
+          : undefined
+
+      return { ...previous, contact, lastGenerated: nextGenerated }
     })
   }, [])
 
@@ -182,10 +189,14 @@ function AppContent() {
     setQrDataUrl(null)
     setQrError(null)
     setQrUsedFallback(false)
+    setFormResetKey(key => key + 1)
     toast('Data cleared')
   }
 
   const hasQR = !!generatedVCard
+  const isGeneratedStale = hasQR && generatedVCard !== generateVCard(persistedState.contact, qrSettings)
+  const generateButtonLabel = isGeneratedStale ? 'Regenerate QR' : 'Generate QR'
+  const staleMessage = 'Contact data changed after this QR was created. Generate a new QR.'
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -207,6 +218,7 @@ function AppContent() {
         <div className="md:grid md:grid-cols-[1fr_380px] md:gap-6 lg:gap-8">
           <div>
             <ContactForm
+              key={formResetKey}
               initialValues={persistedState.contact}
               onGenerate={handleGenerate}
               onChange={handleContactChange}
@@ -215,7 +227,14 @@ function AppContent() {
 
           <div className="hidden md:block">
             <div ref={qrSectionRef} className="sticky top-20 space-y-4">
-              <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900/50">
+              <div
+                className={[
+                  'space-y-4 rounded-xl border bg-white p-5 dark:bg-gray-900/50',
+                  isGeneratedStale
+                    ? 'border-red-300 dark:border-red-800'
+                    : 'border-gray-200 dark:border-gray-800',
+                ].join(' ')}
+              >
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">QR Preview</h2>
                   <QRSizeSelector settings={qrSettings} onChange={handleQrSettingsChange} />
@@ -241,7 +260,14 @@ function AppContent() {
                   usedFallback={qrUsedFallback}
                 />
 
-                {hasQR && generatedVCard ? (
+                {isGeneratedStale ? (
+                  <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 dark:border-red-800 dark:bg-red-950/20">
+                    <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-600 dark:text-red-400" />
+                    <p className="text-xs text-red-700 dark:text-red-400">{staleMessage}</p>
+                  </div>
+                ) : null}
+
+                {hasQR && generatedVCard && !isGeneratedStale ? (
                   <DownloadActions
                     vcardText={generatedVCard}
                     contactName={persistedState.contact.fullName}
@@ -259,7 +285,7 @@ function AppContent() {
                   isLoading={isGenerating}
                 >
                   <QrCode className="h-4 w-4" />
-                  Generate QR
+                  {generateButtonLabel}
                 </Button>
 
                 {/* Show vCard section (separate) */}
@@ -304,7 +330,14 @@ function AppContent() {
 
         <div className="mt-6 md:hidden" ref={qrSectionRef}>
           {hasQR ? (
-            <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/50">
+            <div
+              className={[
+                'space-y-4 rounded-xl border bg-white p-4 dark:bg-gray-900/50',
+                isGeneratedStale
+                  ? 'border-red-300 dark:border-red-800'
+                  : 'border-gray-200 dark:border-gray-800',
+              ].join(' ')}
+            >
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">QR Preview</h2>
                 <QRSizeSelector settings={qrSettings} onChange={handleQrSettingsChange} />
@@ -315,7 +348,14 @@ function AppContent() {
                 error={qrError}
                 usedFallback={qrUsedFallback}
               />
-              {generatedVCard ? (
+              {isGeneratedStale ? (
+                <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 dark:border-red-800 dark:bg-red-950/20">
+                  <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-600 dark:text-red-400" />
+                  <p className="text-xs text-red-700 dark:text-red-400">{staleMessage}</p>
+                </div>
+              ) : null}
+
+              {generatedVCard && !isGeneratedStale ? (
                 <DownloadActions
                   vcardText={generatedVCard}
                   contactName={persistedState.contact.fullName}
@@ -367,7 +407,7 @@ function AppContent() {
           isLoading={isGenerating}
         >
           <QrCode className="h-4 w-4" />
-          Generate QR
+          {generateButtonLabel}
         </Button>
       </div>
     </div>
