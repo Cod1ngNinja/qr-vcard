@@ -1,0 +1,452 @@
+import { useEffect } from 'react'
+import { Controller, type Control, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { FileText, Globe, Mail, MapPin, Phone, Share2, Trash2, User } from 'lucide-react'
+import { z } from 'zod'
+import { Input } from '@/components/ui/input'
+import { SectionCard } from '@/components/ui/section-card'
+import { FieldRow } from '@/components/ui/field-row'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import { DynamicFieldArray } from './DynamicFieldArray'
+import type { AddressType, Contact, EmailType, PhoneType, WebsiteType } from '@/types/contact'
+
+const phoneSchema = z.object({
+  id: z.string(),
+  number: z.string(),
+  type: z.enum(['mobile', 'work', 'home', 'main', 'fax', 'whatsapp']),
+})
+
+const emailSchema = z.object({
+  id: z.string(),
+  address: z.string(),
+  type: z.enum(['personal', 'work', 'other']),
+})
+
+const websiteSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  type: z.enum(['personal', 'company', 'portfolio', 'other']),
+})
+
+const addressSchema = z.object({
+  id: z.string(),
+  street: z.string(),
+  city: z.string(),
+  state: z.string(),
+  postalCode: z.string(),
+  country: z.string(),
+  type: z.enum(['home', 'work', 'other']),
+})
+
+const contactSchema = z.object({
+  fullName: z.string().min(1, 'Name is required'),
+  firstName: z.string().default(''),
+  lastName: z.string().default(''),
+  org: z.string().default(''),
+  title: z.string().default(''),
+  phones: z.array(phoneSchema).default([]),
+  emails: z.array(emailSchema).default([]),
+  websites: z.array(websiteSchema).default([]),
+  addresses: z.array(addressSchema).default([]),
+  social: z
+    .object({
+      linkedIn: z.string().default(''),
+      twitter: z.string().default(''),
+      instagram: z.string().default(''),
+      github: z.string().default(''),
+    })
+    .default({
+      linkedIn: '',
+      twitter: '',
+      instagram: '',
+      github: '',
+    }),
+  note: z.string().default(''),
+})
+
+type ContactFormValues = z.infer<typeof contactSchema>
+
+interface ContactFormProps {
+  initialValues?: Partial<Contact>
+  onGenerate: (contact: Contact) => void
+  onChange: (contact: Contact) => void
+}
+
+function newId() {
+  return Math.random().toString(36).slice(2)
+}
+
+function toContact(values: ContactFormValues): Contact {
+  return {
+    fullName: values.fullName.trim(),
+    firstName: values.firstName.trim(),
+    lastName: values.lastName.trim(),
+    org: values.org.trim(),
+    title: values.title.trim(),
+    phones: values.phones.map(phone => ({ ...phone, number: phone.number.trim() })),
+    emails: values.emails.map(email => ({ ...email, address: email.address.trim() })),
+    websites: values.websites.map(website => ({ ...website, url: website.url.trim() })),
+    addresses: values.addresses.map(address => ({
+      ...address,
+      street: address.street.trim(),
+      city: address.city.trim(),
+      state: address.state.trim(),
+      postalCode: address.postalCode.trim(),
+      country: address.country.trim(),
+    })),
+    social: {
+      linkedIn: values.social.linkedIn.trim(),
+      twitter: values.social.twitter.trim(),
+      instagram: values.social.instagram.trim(),
+      github: values.social.github.trim(),
+    },
+    note: values.note.trim(),
+  }
+}
+
+function toDefaultValues(initialValues?: Partial<Contact>): ContactFormValues {
+  return {
+    fullName: initialValues?.fullName ?? '',
+    firstName: initialValues?.firstName ?? '',
+    lastName: initialValues?.lastName ?? '',
+    org: initialValues?.org ?? '',
+    title: initialValues?.title ?? '',
+    phones: initialValues?.phones ?? [],
+    emails: initialValues?.emails ?? [],
+    websites: initialValues?.websites ?? [],
+    addresses: initialValues?.addresses ?? [],
+    social: {
+      linkedIn: initialValues?.social?.linkedIn ?? '',
+      twitter: initialValues?.social?.twitter ?? '',
+      instagram: initialValues?.social?.instagram ?? '',
+      github: initialValues?.social?.github ?? '',
+    },
+    note: initialValues?.note ?? '',
+  }
+}
+
+export function ContactForm({ initialValues, onGenerate, onChange }: ContactFormProps) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    getValues,
+    formState: { errors },
+  } = useForm<ContactFormValues>({
+    resolver: zodResolver(contactSchema),
+    defaultValues: toDefaultValues(initialValues),
+  })
+
+  useEffect(() => {
+    reset(toDefaultValues(initialValues))
+  }, [initialValues, reset])
+
+  useEffect(() => {
+    const subscription = watch(() => {
+      onChange(toContact(getValues()))
+    })
+
+    return () => subscription.unsubscribe()
+  }, [getValues, onChange, watch])
+
+  function onSubmit(values: ContactFormValues) {
+    onGenerate(toContact(values))
+  }
+
+  return (
+    <form
+      id="contact-form"
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="space-y-3"
+      aria-label="Contact information form"
+    >
+      <SectionCard title="Identity" icon={<User className="h-4 w-4" />} defaultOpen>
+        <FieldRow label="Full Name" required error={errors.fullName?.message}>
+          <Input placeholder="Jane Smith" aria-required="true" {...register('fullName')} />
+        </FieldRow>
+        <div className="grid grid-cols-2 gap-3">
+          <FieldRow label="First Name">
+            <Input placeholder="Jane" {...register('firstName')} />
+          </FieldRow>
+          <FieldRow label="Last Name">
+            <Input placeholder="Smith" {...register('lastName')} />
+          </FieldRow>
+        </div>
+        <FieldRow label="Company / Organization">
+          <Input placeholder="Acme Corp" {...register('org')} />
+        </FieldRow>
+        <FieldRow label="Job Title">
+          <Input placeholder="Software Engineer" {...register('title')} />
+        </FieldRow>
+      </SectionCard>
+
+      <SectionCard title="Phone Numbers" icon={<Phone className="h-4 w-4" />}>
+        <DynamicFieldArray
+          control={control}
+          name="phones"
+          addLabel="Add phone"
+          itemDefault={{ id: newId(), number: '', type: 'mobile' as PhoneType }}
+          renderItem={({ index, remove, totalCount }) => (
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <Input
+                  placeholder="Phone number"
+                  type="tel"
+                  aria-label={`Phone number ${index + 1}`}
+                  {...register(`phones.${index}.number`)}
+                />
+              </div>
+              <div className="w-32 flex-shrink-0">
+                <SelectWrapper
+                  control={control}
+                  name={`phones.${index}.type`}
+                  options={[
+                    { value: 'mobile', label: 'Mobile' },
+                    { value: 'work', label: 'Work' },
+                    { value: 'home', label: 'Home' },
+                    { value: 'main', label: 'Main' },
+                    { value: 'fax', label: 'Fax' },
+                    { value: 'whatsapp', label: 'WhatsApp' },
+                  ]}
+                  placeholder="Type"
+                />
+              </div>
+              {totalCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => remove(index)}
+                  aria-label={`Remove phone ${index + 1}`}
+                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
+          )}
+        />
+      </SectionCard>
+
+      <SectionCard title="Emails" icon={<Mail className="h-4 w-4" />}>
+        <DynamicFieldArray
+          control={control}
+          name="emails"
+          addLabel="Add email"
+          itemDefault={{ id: newId(), address: '', type: 'personal' as EmailType }}
+          renderItem={({ index, remove, totalCount }) => (
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <Input
+                  placeholder="jane@example.com"
+                  type="email"
+                  aria-label={`Email address ${index + 1}`}
+                  {...register(`emails.${index}.address`)}
+                />
+              </div>
+              <div className="w-32 flex-shrink-0">
+                <SelectWrapper
+                  control={control}
+                  name={`emails.${index}.type`}
+                  options={[
+                    { value: 'personal', label: 'Personal' },
+                    { value: 'work', label: 'Work' },
+                    { value: 'other', label: 'Other' },
+                  ]}
+                  placeholder="Type"
+                />
+              </div>
+              {totalCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => remove(index)}
+                  aria-label={`Remove email ${index + 1}`}
+                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
+          )}
+        />
+      </SectionCard>
+
+      <SectionCard title="Websites" icon={<Globe className="h-4 w-4" />}>
+        <DynamicFieldArray
+          control={control}
+          name="websites"
+          addLabel="Add website"
+          itemDefault={{ id: newId(), url: '', type: 'personal' as WebsiteType }}
+          renderItem={({ index, remove, totalCount }) => (
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <Input
+                  placeholder="https://example.com"
+                  type="url"
+                  aria-label={`Website URL ${index + 1}`}
+                  {...register(`websites.${index}.url`)}
+                />
+              </div>
+              <div className="w-32 flex-shrink-0">
+                <SelectWrapper
+                  control={control}
+                  name={`websites.${index}.type`}
+                  options={[
+                    { value: 'personal', label: 'Personal' },
+                    { value: 'company', label: 'Company' },
+                    { value: 'portfolio', label: 'Portfolio' },
+                    { value: 'other', label: 'Other' },
+                  ]}
+                  placeholder="Type"
+                />
+              </div>
+              {totalCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => remove(index)}
+                  aria-label={`Remove website ${index + 1}`}
+                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
+          )}
+        />
+      </SectionCard>
+
+      <SectionCard title="Addresses" icon={<MapPin className="h-4 w-4" />}>
+        <DynamicFieldArray
+          control={control}
+          name="addresses"
+          addLabel="Add address"
+          itemDefault={{
+            id: newId(),
+            street: '',
+            city: '',
+            state: '',
+            postalCode: '',
+            country: '',
+            type: 'home' as AddressType,
+          }}
+          renderItem={({ index, remove, totalCount }) => (
+            <div className="space-y-2 rounded-lg border border-gray-100 bg-gray-50 p-3 dark:border-gray-700/50 dark:bg-gray-800/50">
+              <div className="mb-1 flex items-center justify-between">
+                <div className="w-32">
+                  <SelectWrapper
+                    control={control}
+                    name={`addresses.${index}.type`}
+                    options={[
+                      { value: 'home', label: 'Home' },
+                      { value: 'work', label: 'Work' },
+                      { value: 'other', label: 'Other' },
+                    ]}
+                    placeholder="Type"
+                  />
+                </div>
+                {totalCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => remove(index)}
+                    aria-label={`Remove address ${index + 1}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+              <Input
+                placeholder="Street"
+                aria-label={`Street for address ${index + 1}`}
+                {...register(`addresses.${index}.street`)}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  placeholder="City"
+                  aria-label={`City for address ${index + 1}`}
+                  {...register(`addresses.${index}.city`)}
+                />
+                <Input
+                  placeholder="State / Province"
+                  aria-label={`State for address ${index + 1}`}
+                  {...register(`addresses.${index}.state`)}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  placeholder="Postal Code"
+                  aria-label={`Postal code for address ${index + 1}`}
+                  {...register(`addresses.${index}.postalCode`)}
+                />
+                <Input
+                  placeholder="Country"
+                  aria-label={`Country for address ${index + 1}`}
+                  {...register(`addresses.${index}.country`)}
+                />
+              </div>
+            </div>
+          )}
+        />
+      </SectionCard>
+
+      <SectionCard title="Social Profiles" icon={<Share2 className="h-4 w-4" />}>
+        <FieldRow label="LinkedIn">
+          <Input placeholder="linkedin.com/in/username or username" {...register('social.linkedIn')} />
+        </FieldRow>
+        <FieldRow label="X / Twitter">
+          <Input placeholder="@username or x.com/username" {...register('social.twitter')} />
+        </FieldRow>
+        <FieldRow label="Instagram">
+          <Input placeholder="@username or instagram.com/username" {...register('social.instagram')} />
+        </FieldRow>
+        <FieldRow label="GitHub">
+          <Input placeholder="@username or github.com/username" {...register('social.github')} />
+        </FieldRow>
+      </SectionCard>
+
+      <SectionCard title="Notes" icon={<FileText className="h-4 w-4" />}>
+        <FieldRow label="Notes">
+          <Textarea placeholder="Add any additional notes..." rows={4} {...register('note')} />
+        </FieldRow>
+      </SectionCard>
+    </form>
+  )
+}
+
+type SelectFieldName =
+  | `phones.${number}.type`
+  | `emails.${number}.type`
+  | `websites.${number}.type`
+  | `addresses.${number}.type`
+
+interface SelectWrapperProps {
+  control: Control<ContactFormValues>
+  name: SelectFieldName
+  options: { value: string; label: string }[]
+  placeholder?: string
+}
+
+function SelectWrapper({ control, name, options, placeholder }: SelectWrapperProps) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <Select value={field.value} onValueChange={value => field.onChange(value)}>
+          <SelectTrigger aria-label={placeholder}>
+            <SelectValue placeholder={placeholder} />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map(option => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    />
+  )
+}
