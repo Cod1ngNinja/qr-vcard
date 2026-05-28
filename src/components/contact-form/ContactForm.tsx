@@ -20,13 +20,13 @@ const phoneSchema = z.object({
 const emailSchema = z.object({
   id: z.string(),
   address: z.string(),
-  type: z.enum(['personal', 'work', 'other']),
+  type: z.enum(['work', 'personal', 'other']),
 })
 
 const websiteSchema = z.object({
   id: z.string(),
   url: z.string(),
-  type: z.enum(['personal', 'company', 'portfolio', 'other']),
+  type: z.enum(['company', 'personal', 'portfolio', 'other']),
 })
 
 const addressSchema = z.object({
@@ -153,7 +153,6 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
     register,
     control,
     handleSubmit,
-    reset,
     watch,
     setValue,
     formState: { errors },
@@ -161,10 +160,6 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
     resolver: zodResolver(contactSchema),
     defaultValues: toDefaultValues(initialValues),
   })
-
-  useEffect(() => {
-    reset(toDefaultValues(initialValues))
-  }, [initialValues, reset])
 
   // track last auto-filled value
   const autoFullNameRef = useRef('')
@@ -223,10 +218,10 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
 
         <div className="grid grid-cols-2 gap-3">
           <FieldRow label="First Name">
-            <Input placeholder="Jane" {...register('firstName')} />
+            <Input placeholder="Jane" {...register('firstName')} maxLength={99} />
           </FieldRow>
           <FieldRow label="Last Name">
-            <Input placeholder="Smith" {...register('lastName')} />
+            <Input placeholder="Smith" {...register('lastName')} maxLength={99} />
           </FieldRow>
         </div>
 
@@ -241,10 +236,10 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
           </div>
         </FieldRow>
         <FieldRow label="Company / Organization">
-          <Input placeholder="Acme Corp" {...register('org')} />
+          <Input placeholder="Acme Corp" {...register('org')} maxLength={99} />
         </FieldRow>
         <FieldRow label="Job Title">
-          <Input placeholder="Software Engineer" {...register('title')} />
+          <Input placeholder="Software Engineer" {...register('title')} maxLength={99} />
         </FieldRow>
       </SectionCard>
 
@@ -261,6 +256,8 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
                   placeholder="Phone number"
                   type="tel"
                   aria-label={`Phone number ${index + 1}`}
+                  inputMode="tel"
+                  maxLength={99}
                   {...register(`phones.${index}.number`)}
                 />
               </div>
@@ -307,6 +304,7 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
                   placeholder="jane@example.com"
                   type="email"
                   aria-label={`Email address ${index + 1}`}
+                  maxLength={99}
                   {...register(`emails.${index}.address`)}
                 />
               </div>
@@ -315,8 +313,8 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
                   control={control}
                   name={`emails.${index}.type`}
                   options={[
+                      { value: 'work', label: 'Work' },
                     { value: 'personal', label: 'Personal' },
-                    { value: 'work', label: 'Work' },
                     { value: 'other', label: 'Other' },
                   ]}
                   placeholder="Type"
@@ -350,6 +348,7 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
                   placeholder="https://example.com"
                   type="url"
                   aria-label={`Website URL ${index + 1}`}
+                  maxLength={99}
                   {...register(`websites.${index}.url`)}
                 />
               </div>
@@ -358,8 +357,8 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
                   control={control}
                   name={`websites.${index}.type`}
                   options={[
+                      { value: 'company', label: 'Company' },
                     { value: 'personal', label: 'Personal' },
-                    { value: 'company', label: 'Company' },
                     { value: 'portfolio', label: 'Portfolio' },
                     { value: 'other', label: 'Other' },
                   ]}
@@ -403,8 +402,8 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
                     control={control}
                     name={`addresses.${index}.type`}
                     options={[
+                        { value: 'work', label: 'Work' },
                       { value: 'home', label: 'Home' },
-                      { value: 'work', label: 'Work' },
                       { value: 'other', label: 'Other' },
                     ]}
                     placeholder="Type"
@@ -424,17 +423,20 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
               <Input
                 placeholder="Street"
                 aria-label={`Street for address ${index + 1}`}
+                maxLength={99}
                 {...register(`addresses.${index}.street`)}
               />
               <div className="grid grid-cols-2 gap-2">
                 <Input
                   placeholder="City"
                   aria-label={`City for address ${index + 1}`}
+                  maxLength={99}
                   {...register(`addresses.${index}.city`)}
                 />
                 <Input
                   placeholder="State / Province"
                   aria-label={`State for address ${index + 1}`}
+                  maxLength={99}
                   {...register(`addresses.${index}.state`)}
                 />
               </div>
@@ -442,11 +444,13 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
                 <Input
                   placeholder="Postal Code"
                   aria-label={`Postal code for address ${index + 1}`}
+                  maxLength={99}
                   {...register(`addresses.${index}.postalCode`)}
                 />
                 <Input
                   placeholder="Country"
                   aria-label={`Country for address ${index + 1}`}
+                  maxLength={99}
                   {...register(`addresses.${index}.country`)}
                 />
               </div>
@@ -457,22 +461,22 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
 
       <SectionCard title="Social Profiles" icon={<Share2 className="h-4 w-4" />}>
         <FieldRow label="LinkedIn">
-          <Input placeholder="linkedin.com/in/username or username" {...register('social.linkedIn')} />
+        <Input placeholder="linkedin.com/in/username or username" maxLength={99} {...register('social.linkedIn')} />
         </FieldRow>
         <FieldRow label="X / Twitter">
-          <Input placeholder="@username or x.com/username" {...register('social.twitter')} />
+        <Input placeholder="@username or x.com/username" maxLength={99} {...register('social.twitter')} />
         </FieldRow>
         <FieldRow label="Instagram">
-          <Input placeholder="@username or instagram.com/username" {...register('social.instagram')} />
+        <Input placeholder="@username or instagram.com/username" maxLength={99} {...register('social.instagram')} />
         </FieldRow>
         <FieldRow label="GitHub">
-          <Input placeholder="@username or github.com/username" {...register('social.github')} />
+        <Input placeholder="@username or github.com/username" maxLength={99} {...register('social.github')} />
         </FieldRow>
       </SectionCard>
 
       <SectionCard title="Notes" icon={<FileText className="h-4 w-4" />}>
         <FieldRow label="Notes">
-          <Textarea placeholder="Add any additional notes..." rows={4} {...register('note')} />
+          <Textarea placeholder="Add any additional notes..." rows={4} maxLength={99} {...register('note')} />
         </FieldRow>
       </SectionCard>
     </form>

@@ -32,9 +32,11 @@ Contact Form
 
 Dynamic form supporting:
 
+- Default: show one empty entry by default for phones, emails, websites, and addresses when no saved values exist.
+
 Required
 
-* Full Name (required)
+* Full Name (required) — derived from First Name + Last Name (see behavior below)
 
 Identity
 
@@ -154,8 +156,9 @@ Preview section displays:
 1. QR Preview
 2. Download PNG
 3. Download SVG
-4. Copy vCard text
-5. Native share button (mobile where supported)
+4. Native share button (mobile where supported)
+
+Note: "Copy vCard text" was moved out of the QR preview area — it is available in a separate "Show vCard" section beneath the Generate QR button. That section reveals the generated vCard text and provides a Copy button and plain-text view for manual inspection.
 
 ⸻
 
@@ -394,6 +397,13 @@ No Redux/Zustand needed.
 
 5. UX Specification
 
+Notes on Full Name and Copy vCard
+
+* Full Name display: Full Name is shown as a non-editable labeled display beneath the First/Last inputs. Display caption: "Full Name (derived)" and helper text "(derived from first and last name)" so users understand the behavior.
+* Copy vCard: The Copy vCard action is located in a separate "Show vCard" section placed after the Generate QR button. Clicking Show vCard reveals the vCard text and provides a Copy button. This keeps the QR preview focused on visual exports (PNG/SVG/Share) while keeping text export accessible.
+
+UX Specification
+
 Layout
 
 Single page.
@@ -621,11 +631,13 @@ FR-9
 
 Only validation:
 
-Full Name required
+Full Name required (derived)
 
-Error:
+Behavior and validation:
 
-Name is required
+* Full Name is derived automatically from First Name + Last Name and is required for generating the vCard.
+* The UI shows Full Name as a non-editable label/display (to avoid duplicate inputs). If either First Name or Last Name is entered, Full Name will be auto-populated and satisfy validation.
+* Generating a QR without any First Name and Last Name will fail validation (Full Name missing) and show: "Name is required".
 
 ⸻
 
