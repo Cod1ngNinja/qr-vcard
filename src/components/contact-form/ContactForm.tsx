@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FileText, Globe, Mail, MapPin, Phone, Share2, Trash2, User } from 'lucide-react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
-import { SectionCard } from '@/components/ui/section-card'
+import { SectionCard, type SectionCardHandle } from '@/components/ui/section-card'
 import { FieldRow } from '@/components/ui/field-row'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -200,6 +200,15 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
     return () => window.clearTimeout(t)
   }, [allValues, onChange])
 
+  // Refs to each section so we can open/focus them when user tabs out
+  const identityRef = useRef<SectionCardHandle | null>(null)
+  const phonesRef = useRef<SectionCardHandle | null>(null)
+  const emailsRef = useRef<SectionCardHandle | null>(null)
+  const websitesRef = useRef<SectionCardHandle | null>(null)
+  const addressesRef = useRef<SectionCardHandle | null>(null)
+  const socialRef = useRef<SectionCardHandle | null>(null)
+  const notesRef = useRef<SectionCardHandle | null>(null)
+
   function onSubmit(values: ContactFormValues) {
     onGenerate(toContact(values))
   }
@@ -212,7 +221,15 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
       className="space-y-3"
       aria-label="Contact information form"
     >
-      <SectionCard title="Identity" icon={<User className="h-4 w-4" />} defaultOpen>
+      <SectionCard
+        ref={identityRef}
+        title="Identity"
+        icon={<User className="h-4 w-4" />}
+        defaultOpen
+        onTabOut={() => {
+          phonesRef.current?.openAndFocus()
+        }}
+      >
         {/* fullName is derived from firstName + lastName and kept as a hidden field for validation/payload */}
         <input aria-hidden="true" type="hidden" {...register('fullName')} />
 
@@ -243,7 +260,14 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
         </FieldRow>
       </SectionCard>
 
-      <SectionCard title="Phone Numbers" icon={<Phone className="h-4 w-4" />}>
+      <SectionCard
+        ref={phonesRef}
+        title="Phone Numbers"
+        icon={<Phone className="h-4 w-4" />}
+        onTabOut={() => {
+          emailsRef.current?.openAndFocus()
+        }}
+      >
         <DynamicFieldArray
           control={control}
           name="phones"
@@ -291,7 +315,15 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
         />
       </SectionCard>
 
-      <SectionCard title="Emails" icon={<Mail className="h-4 w-4" />}>
+      <SectionCard
+        ref={emailsRef}
+        title="Emails"
+        icon={<Mail className="h-4 w-4" />}
+        onTabOut={() => {
+          websitesRef.current?.open()
+          websitesRef.current?.focusFirst()
+        }}
+      >
         <DynamicFieldArray
           control={control}
           name="emails"
@@ -335,7 +367,14 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
         />
       </SectionCard>
 
-      <SectionCard title="Websites" icon={<Globe className="h-4 w-4" />}>
+      <SectionCard
+        ref={websitesRef}
+        title="Websites"
+        icon={<Globe className="h-4 w-4" />}
+        onTabOut={() => {
+          addressesRef.current?.openAndFocus()
+        }}
+      >
         <DynamicFieldArray
           control={control}
           name="websites"
@@ -380,7 +419,14 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
         />
       </SectionCard>
 
-      <SectionCard title="Addresses" icon={<MapPin className="h-4 w-4" />}>
+      <SectionCard
+        ref={addressesRef}
+        title="Addresses"
+        icon={<MapPin className="h-4 w-4" />}
+        onTabOut={() => {
+          socialRef.current?.openAndFocus()
+        }}
+      >
         <DynamicFieldArray
           control={control}
           name="addresses"
@@ -459,7 +505,15 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
         />
       </SectionCard>
 
-      <SectionCard title="Social Profiles" icon={<Share2 className="h-4 w-4" />}>
+      <SectionCard
+        ref={socialRef}
+        title="Social Profiles"
+        icon={<Share2 className="h-4 w-4" />}
+        onTabOut={() => {
+          notesRef.current?.open()
+          notesRef.current?.focusFirst()
+        }}
+      >
         <FieldRow label="LinkedIn">
         <Input placeholder="linkedin.com/in/username or username" maxLength={99} {...register('social.linkedIn')} />
         </FieldRow>
@@ -474,7 +528,7 @@ export function ContactForm({ initialValues, onGenerate, onChange }: ContactForm
         </FieldRow>
       </SectionCard>
 
-      <SectionCard title="Notes" icon={<FileText className="h-4 w-4" />}>
+      <SectionCard ref={notesRef} title="Notes" icon={<FileText className="h-4 w-4" />}>
         <FieldRow label="Notes">
           <Textarea placeholder="Add any additional notes..." rows={4} maxLength={99} {...register('note')} />
         </FieldRow>

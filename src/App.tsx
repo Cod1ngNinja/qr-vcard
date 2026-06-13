@@ -4,7 +4,7 @@ import { ClearButton } from '@/components/ClearButton'
 import { ContactForm } from '@/components/contact-form/ContactForm'
 import { DownloadActions } from '@/components/qr-preview/DownloadActions'
 import { QRPreview } from '@/components/qr-preview/QRPreview'
-import { QRSizeSelector } from '@/components/qr-preview/QRSizeSelector'
+// QR size selector removed per UX decision — keep QR settings state but no UI control
 import { Button } from '@/components/ui/button'
 import { ToastProvider, useToast } from '@/components/ui/toast'
 import { useAutoSave } from '@/hooks/useLocalStorage'
@@ -166,20 +166,8 @@ function AppContent() {
     }
   }
 
-  function handleQrSettingsChange(nextSettings: QRSettings) {
-    setQrSettings(current => ({ ...current, size: nextSettings.size }))
-    setPersistedState(previous =>
-      previous.lastGenerated
-        ? {
-            ...previous,
-            lastGenerated: {
-              ...previous.lastGenerated,
-              settings: nextSettings,
-            },
-          }
-        : previous
-    )
-  }
+  // QR size is fixed to the default and the selector was removed. If we reintroduce
+  // a size control later we can restore this handler.
 
   function handleClear() {
     clearState()
@@ -235,9 +223,8 @@ function AppContent() {
                     : 'border-gray-200 dark:border-gray-800',
                 ].join(' ')}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-center">
                   <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">QR Preview</h2>
-                  <QRSizeSelector settings={qrSettings} onChange={handleQrSettingsChange} />
                 </div>
 
                 {!hasQR ? (
@@ -338,9 +325,8 @@ function AppContent() {
                   : 'border-gray-200 dark:border-gray-800',
               ].join(' ')}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-center">
                 <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">QR Preview</h2>
-                <QRSizeSelector settings={qrSettings} onChange={handleQrSettingsChange} />
               </div>
               <QRPreview
                 dataUrl={qrDataUrl}
