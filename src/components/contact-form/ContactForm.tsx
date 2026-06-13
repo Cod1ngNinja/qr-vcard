@@ -119,11 +119,11 @@ function toDefaultValues(initialValues?: Partial<Contact>): ContactFormValues {
     emails:
       initialValues?.emails && initialValues.emails.length > 0
         ? initialValues.emails
-        : [{ id: newId(), address: '', type: 'personal' as EmailType }],
+        : [{ id: newId(), address: '', type: 'work' as EmailType }],
     websites:
       initialValues?.websites && initialValues.websites.length > 0
         ? initialValues.websites
-        : [{ id: newId(), url: '', type: 'personal' as WebsiteType }],
+        : [{ id: newId(), url: '', type: 'company' as WebsiteType }],
     addresses:
       initialValues?.addresses && initialValues.addresses.length > 0
         ? initialValues.addresses
@@ -135,7 +135,7 @@ function toDefaultValues(initialValues?: Partial<Contact>): ContactFormValues {
               state: '',
               postalCode: '',
               country: '',
-              type: 'home' as AddressType,
+              type: 'work' as AddressType,
             },
           ],
     social: {
